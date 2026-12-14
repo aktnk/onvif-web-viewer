@@ -89,6 +89,7 @@ const DiscoverCamerasModal: React.FC<DiscoverCamerasModalProps> = ({ open, onClo
         port: selectedDevice.port,
         user: credentials.user,
         pass: credentials.pass,
+        type: 'onvif',
       });
 
       // Success
