@@ -6,7 +6,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import ZoomOutIcon from '@mui/icons-material/ZoomOut';
-import { movePTZ, stopPTZ } from '../services/api';
+import { movePTZ, stopPTZ, getApiErrorBody, getErrorMessage } from '../services/api';
 
 interface PTZControlsProps {
   cameraId: number;
@@ -24,9 +24,9 @@ const PTZControls: React.FC<PTZControlsProps> = ({ cameraId }) => {
     try {
       await movePTZ(cameraId, { x, y, zoom });
       console.log('[PTZControls] Move command sent successfully');
-    } catch (error: any) {
+    } catch (error) {
       console.error('[PTZControls] Failed to move PTZ:', error);
-      console.error('[PTZControls] Error details:', error.response?.data || error.message);
+      console.error('[PTZControls] Error details:', getApiErrorBody(error) || getErrorMessage(error));
     }
   };
 

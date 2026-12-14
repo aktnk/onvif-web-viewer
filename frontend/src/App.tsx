@@ -6,13 +6,13 @@ import RecordingList from './components/RecordingList';
 import AddCameraModal from './components/AddCameraModal';
 import DiscoverCamerasModal from './components/DiscoverCamerasModal';
 import PTZControls from './components/PTZControls';
-import { getCameras, startStream, stopStream, startRecording, stopRecording, checkPTZCapabilities } from './services/api';
+import { getCameras, startStream, stopStream, startRecording, stopRecording, checkPTZCapabilities, getApiErrorBody, getErrorMessage } from './services/api';
 import type { Camera } from './services/api';
 import './App.css';
 
 // Style for the modal
 const modalStyle = {
-  position: 'absolute' as 'absolute',
+  position: 'absolute' as const,
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
@@ -117,7 +117,13 @@ function App() {
     } finally {
       setCamerasLoading(false);
     }
-  }, []); // Empty dependency array, but we'll call it manually
+  // handleSelectCamera is left out on purpose: it is recreated on every render, so
+  // listing it would refetch cameras on every render. Restoring must also use the
+  // handler from the first render (no active cameras), so that it always adds the
+  // camera; with the latest handler, the second restore run by StrictMode would see
+  // the camera as active and toggle it off.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Fetch cameras on initial load
   useEffect(() => {
@@ -134,10 +140,18 @@ function App() {
       currentActiveCameras.forEach((cameraState, cameraId) => {
         if (cameraState.recordingStatus === 'recording') {
           const stopRecUrl = `${BACKEND_URL}/api/cameras/${cameraId}/recording/stop`;
-          isUnloading ? fetch(stopRecUrl, { method: 'POST', keepalive: true }) : stopRecording(cameraId);
+          if (isUnloading) {
+            fetch(stopRecUrl, { method: 'POST', keepalive: true });
+          } else {
+            stopRecording(cameraId);
+          }
         }
         const stopStreamUrl = `${BACKEND_URL}/api/cameras/${cameraId}/stream/stop`;
-        isUnloading ? fetch(stopStreamUrl, { method: 'POST', keepalive: true }) : stopStream(cameraId);
+        if (isUnloading) {
+          fetch(stopStreamUrl, { method: 'POST', keepalive: true });
+        } else {
+          stopStream(cameraId);
+        }
       });
     };
 
@@ -148,7 +162,6 @@ function App() {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       handleCleanup(false); // Cleanup on component unmount
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // This effect should only run once on mount and unmount
 
   const handleSelectCamera = async (camera: Camera) => {
@@ -264,9 +277,9 @@ function App() {
         } else {
           console.log('PTZ is not supported for this camera.');
         }
-      } catch (ptzError: any) {
+      } catch (ptzError) {
         console.error('Failed to check PTZ capabilities:', ptzError);
-        console.error('Error details:', ptzError.response?.data || ptzError.message);
+        console.error('Error details:', getApiErrorBody(ptzError) || getErrorMessage(ptzError));
 
         setActiveCameras(prev => {
           const newMap = new Map(prev);

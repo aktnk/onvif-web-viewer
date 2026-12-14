@@ -15,10 +15,10 @@ import {
   DialogContent,
   DialogActions,
 } from '@mui/material';
-import { discoverCameras, addCamera, type DiscoveredDevice, type Camera } from '../services/api';
+import { discoverCameras, addCamera, getApiErrorBody, getErrorMessage, type DiscoveredDevice, type Camera } from '../services/api';
 
 const modalStyle = {
-  position: 'absolute' as 'absolute',
+  position: 'absolute' as const,
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
@@ -60,9 +60,9 @@ const DiscoverCamerasModal: React.FC<DiscoverCamerasModalProps> = ({ open, onClo
       if (discoveredDevices.length === 0) {
         setError('No ONVIF cameras found on the network. If you know the camera IP address, use "Add Camera" instead.');
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Discovery error:', err);
-      const errorMsg = err.response?.data?.message || err.message || 'Failed to discover cameras. Please check the backend server.';
+      const errorMsg = getApiErrorBody(err)?.message || getErrorMessage(err) || 'Failed to discover cameras. Please check the backend server.';
       setError(errorMsg);
     } finally {
       setIsDiscovering(false);
@@ -97,9 +97,9 @@ const DiscoverCamerasModal: React.FC<DiscoverCamerasModalProps> = ({ open, onClo
       onCameraAdded();
       // Remove the added device from the list
       setDevices(prevDevices => prevDevices.filter(d => d.address !== selectedDevice.address));
-    } catch (err: any) {
+    } catch (err) {
       console.error('Add camera error:', err);
-      const errorMessage = err.response?.data?.message || 'Failed to add camera. Please check credentials.';
+      const errorMessage = getApiErrorBody(err)?.message || 'Failed to add camera. Please check credentials.';
       setAddError(errorMessage);
     } finally {
       setIsAdding(false);
