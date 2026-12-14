@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import Hls from 'hls.js';
+// The light build omits features this app does not use (subtitles, alternate
+// audio, DRM, ...); streams are single-rendition MPEG-TS HLS from ffmpeg.
+import Hls from 'hls.js/light';
 
 interface VideoPlayerProps {
   streamUrl: string;
