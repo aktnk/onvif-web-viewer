@@ -86,12 +86,26 @@ export const getRecordings = async (): Promise<Recording[]> => {
   return response.data;
 };
 
+/** Body of an error response from the backend */
+export interface ApiErrorBody {
+  error?: string;
+  message?: string;
+}
+
+/** The backend's error response body, when the error is an HTTP error from axios */
+export const getApiErrorBody = (err: unknown): ApiErrorBody | undefined =>
+  axios.isAxiosError<ApiErrorBody>(err) ? err.response?.data : undefined;
+
+/** The error's own message (e.g. "Network Error"), if it is an Error */
+export const getErrorMessage = (err: unknown): string | undefined =>
+  err instanceof Error ? err.message : undefined;
+
 export const deleteCamera = async (id: number): Promise<void> => {
   await axios.delete(`${API_URL}/cameras/${id}`);
 };
 
 export interface CameraTimeInfo {
-  cameraTime: any;
+  cameraTime: string; // ISO 8601
   serverTime: string;
 }
 
@@ -102,7 +116,7 @@ export const getCameraTime = async (id: number): Promise<CameraTimeInfo> => {
 
 export interface TimeSyncResult {
   success: boolean;
-  beforeTime: any;
+  beforeTime: string | null; // ISO 8601, null if it could not be read
   serverTime: string;
   message: string;
 }

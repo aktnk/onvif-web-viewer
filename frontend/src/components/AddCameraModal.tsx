@@ -4,10 +4,10 @@ import {
   Modal, Box, Typography, TextField, Button, CircularProgress, Alert,
   ToggleButton, ToggleButtonGroup
 } from '@mui/material';
-import { addCamera, syncCameraTime, type NewCamera } from '../services/api';
+import { addCamera, syncCameraTime, getApiErrorBody, type NewCamera } from '../services/api';
 
 const modalStyle = {
-  position: 'absolute' as 'absolute',
+  position: 'absolute' as const,
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
@@ -80,7 +80,7 @@ const AddCameraModal: React.FC<AddCameraModalProps> = ({ open, onClose, onCamera
         try {
           await syncCameraTime(addedCamera.id);
           console.log('Camera time synchronized successfully');
-        } catch (syncErr: any) {
+        } catch (syncErr) {
           console.warn('Failed to sync camera time:', syncErr);
           // Don't fail the entire operation if time sync fails
         }
@@ -95,9 +95,9 @@ const AddCameraModal: React.FC<AddCameraModalProps> = ({ open, onClose, onCamera
       setUser('');
       setPass('');
       setStreamPath('/');
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to add camera:', err);
-      const message = err.response?.data?.message || 'Failed to add the camera. Please check the details and try again.';
+      const message = getApiErrorBody(err)?.message || 'Failed to add the camera. Please check the details and try again.';
       setError(message);
     } finally {
       setLoading(false);

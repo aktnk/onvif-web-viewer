@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Camera } from '../services/api';
-import { deleteCamera, syncCameraTime } from '../services/api';
+import { deleteCamera, syncCameraTime, getApiErrorBody, getErrorMessage } from '../services/api';
 import { List, ListItem, ListItemText, Button, CircularProgress, Alert, Box, Stack, IconButton, Snackbar, Chip } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import SyncIcon from '@mui/icons-material/Sync';
@@ -40,9 +40,9 @@ const CameraList: React.FC<CameraListProps> = ({ cameras, loading, error, active
       const result = await syncCameraTime(id);
       setSnackbarMessage(result.message || 'Camera time synchronized successfully');
       setSnackbarOpen(true);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to sync camera time', err);
-      const errorMessage = err.response?.data?.error || err.message || 'Failed to sync camera time';
+      const errorMessage = getApiErrorBody(err)?.error || getErrorMessage(err) || 'Failed to sync camera time';
       setSnackbarMessage(`Error: ${errorMessage}`);
       setSnackbarOpen(true);
     } finally {
