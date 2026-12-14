@@ -128,10 +128,10 @@ const DiscoverCamerasModal: React.FC<DiscoverCamerasModalProps> = ({ open, onClo
             Discover ONVIF Cameras
           </Typography>
           <Typography variant="body2" sx={{ mb: 2 }}>
-            Scan your local network (subnet) for ONVIF-compliant cameras. This will scan 254 IP addresses and may take 2-3 minutes.
+            Search your local network for ONVIF-compliant cameras. This usually takes a few seconds.
           </Typography>
           <Alert severity="info" sx={{ mb: 2 }}>
-            This scan uses unicast probes to detect cameras that don't respond to multicast discovery.
+            If no camera answers the multicast probe, each address in your subnet is probed individually, which may take up to a minute or two.
           </Alert>
 
           <Button
@@ -148,10 +148,10 @@ const DiscoverCamerasModal: React.FC<DiscoverCamerasModalProps> = ({ open, onClo
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', my: 2 }}>
               <CircularProgress />
               <Typography variant="body2" sx={{ mt: 2 }}>
-                Scanning network... This may take 2-3 minutes.
+                Searching for cameras... This may take up to a minute or two.
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Please be patient while we probe each IP address.
+                If no camera answers right away, each IP address is probed individually.
               </Typography>
             </Box>
           )}

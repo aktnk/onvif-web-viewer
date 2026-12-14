@@ -45,7 +45,7 @@ export interface DiscoveredDevice {
 }
 
 export const discoverCameras = async (): Promise<DiscoveredDevice[]> => {
-  // Subnet scan can take 2-3 minutes, so set a long timeout
+  // Usually a few seconds; the subnet scan fallback can take a minute or two
   const response = await axios.get<{ devices: DiscoveredDevice[] }>(`${API_URL}/cameras/discover`, {
     timeout: 180000 // 3 minutes
   });

@@ -4,7 +4,7 @@ const db = require('../db/db');
 const { testConnection } = require('../services/onvifService');
 const { startStream, stopStream } = require('../services/streamService');
 const { startRecording, stopRecording } = require('../services/recordingService');
-const { scanSubnet, getLocalSubnet } = require('../services/discoveryService');
+const { discoverDevices } = require('../services/discoveryService');
 const { getCameraTime, syncCameraTime } = require('../services/timeSyncService');
 const { checkPTZCapability, movePTZ, stopPTZ } = require('../services/ptzService');
 const onvif = require('onvif');
@@ -20,33 +20,49 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET /api/cameras/discover - Discover ONVIF cameras on the network using subnet scan
+// GET /api/cameras/discover - Discover ONVIF cameras on the network
+// Query params (all optional):
+//   mode: 'auto' (default: multicast, then subnet scan if nothing answered) | 'multicast' | 'scan'
+//   subnet, start, end: scan only <subnet>.<start>-<end> (e.g. subnet=10.0.5&start=1&end=254)
 router.get('/discover', async (req, res) => {
-    console.log('[Discovery] Starting subnet scan...');
+    const { subnet } = req.query;
+    const mode = req.query.mode || (subnet ? 'scan' : 'auto');
+
+    if (!['auto', 'multicast', 'scan'].includes(mode)) {
+        return res.status(400).json({ error: 'Invalid mode. Must be "auto", "multicast" or "scan".' });
+    }
+    if (subnet !== undefined) {
+        const octets = String(subnet).split('.');
+        const valid = octets.length === 3 && octets.every(o => /^\d{1,3}$/.test(o) && parseInt(o, 10) <= 255);
+        if (!valid) {
+            return res.status(400).json({ error: 'Invalid subnet. Expected the first three octets, e.g. "192.168.0".' });
+        }
+    }
+    const start = req.query.start !== undefined ? Number(req.query.start) : 1;
+    const end = req.query.end !== undefined ? Number(req.query.end) : 254;
+    if (!(Number.isInteger(start) && Number.isInteger(end) && start >= 1 && end <= 254 && start <= end)) {
+        return res.status(400).json({ error: 'Invalid range. start and end must satisfy 1 <= start <= end <= 254.' });
+    }
+
+    console.log(`[Discovery] Starting discovery (mode: ${mode})...`);
 
     try {
-        // Get subnet from query params or auto-detect
-        const subnet = req.query.subnet || getLocalSubnet();
-        const start = parseInt(req.query.start) || (typeof subnet === 'object' ? subnet.start : 1);
-        const end = parseInt(req.query.end) || (typeof subnet === 'object' ? subnet.end : 254);
-
-        // Perform subnet scan
-        const devices = await scanSubnet({
+        const { devices, method } = await discoverDevices({
+            mode,
             subnet,
             start,
             end,
             onProgress: (progress) => {
-                // Log progress
-                if (progress.scanned % 25 === 0 || progress.percentage === 100) {
+                if (progress.scanned % 50 === 0 || progress.percentage === 100) {
                     console.log(`[Discovery] Progress: ${progress.percentage}% (${progress.scanned}/${progress.total}), Found: ${progress.found}`);
                 }
             }
         });
 
-        res.json({ devices });
+        res.json({ devices, method });
     } catch (error) {
-        console.error('[Discovery] Error during subnet scan:', error);
-        res.status(500).json({ error: 'Failed to scan subnet', message: error.message });
+        console.error('[Discovery] Error during discovery:', error);
+        res.status(500).json({ error: 'Failed to discover cameras', message: error.message });
     }
 });
 
