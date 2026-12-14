@@ -9,7 +9,7 @@ This is a full-stack web application designed to manage and view ONVIF-compliant
 *   **Multi-Camera Type Support**: Seamlessly manage both ONVIF and RTSP cameras from a single interface.
     *   **ONVIF Cameras**: Full feature support including discovery, time sync, and PTZ control
     *   **RTSP Cameras**: Generic RTSP streams (IP cameras, MediaMTX, etc.) with streaming and recording capabilities
-*   **Camera Discovery**: Automatically discover ONVIF cameras on your local network using subnet scanning with unicast WS-Discovery probes.
+*   **Camera Discovery**: Automatically discover ONVIF cameras on your local network using multicast WS-Discovery, falling back to a unicast subnet scan for cameras that do not answer multicast.
 *   **Camera Management**: Register, update, delete, and list cameras. Each camera type is clearly identified with visual badges (ONVIF/RTSP).
 *   **Time Synchronization**: Synchronize ONVIF camera time with the server's system time. Cameras are automatically synced when registered, and can be manually synced anytime.
 *   **Multi-Camera Live Streaming**: View up to 4 live HLS streams simultaneously in a 2×2 grid layout. Each camera stream operates independently with its own controls.
@@ -239,7 +239,7 @@ The frontend development server will be running at `http://localhost:5173` and s
 
 Once the application is running, you can manage your cameras through the web interface.
 
-*   **Discovering Cameras** (ONVIF only): Click the "Discover Cameras" button to automatically scan your local network. The scan will probe each IP address in your subnet and may take 2-3 minutes.
+*   **Discovering Cameras** (ONVIF only): Click the "Discover Cameras" button to automatically scan your local network. A multicast WS-Discovery probe usually finds cameras within a few seconds. If no camera answers, each IP address in the subnet of every network interface is probed individually, which may take a minute or two.
     *   Discovered cameras that are already registered will be marked as "Registered".
     *   You can add unregistered cameras by providing their credentials. The discovery window will remain open, allowing you to add multiple cameras without re-scanning.
 *   **Adding a Camera Manually**: Click the "Add Camera" button to open a dialog where you can choose the camera type:
@@ -279,14 +279,15 @@ The backend provides the following REST API endpoints for programmatic access or
 Retrieves a list of all registered cameras.
 
 #### `GET /api/cameras/discover`
-Discovers ONVIF cameras on the local network using subnet scanning. This endpoint performs unicast WS-Discovery probes to each IP address in the subnet (default: 192.168.0.1-254). The scan typically takes 2-3 minutes to complete.
+Discovers ONVIF cameras on the local network. By default it sends a multicast WS-Discovery probe (239.255.255.250:3702) on every network interface, which takes about 3 seconds. If no camera answers, it falls back to unicast probes to each IP address in the subnet of every interface (any range, e.g. 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16). Subnets larger than /22 are limited to the /24 around the interface address, and at most 2048 addresses are scanned.
 
 **Query Parameters** (optional):
-- `subnet`: Subnet base address (e.g., `192.168.1`)
-- `start`: Starting IP address (e.g., `1`)
-- `end`: Ending IP address (e.g., `254`)
+- `mode`: `auto` (default: multicast, then subnet scan if nothing answered), `multicast` (multicast only), or `scan` (subnet scan only)
+- `subnet`: Scan only this /24, given as its first three octets (e.g., `192.168.1`). Implies `mode=scan`
+- `start`: First host to scan in `subnet` (1-254, default `1`)
+- `end`: Last host to scan in `subnet` (1-254, default `254`)
 
-**Response**: Returns an array of discovered devices with their IP addresses, ports, device names, and ONVIF service URLs.
+**Response**: `{ "devices": [...], "method": "multicast" | "scan" }`. Each device has its IP address, port, device name, manufacturer, and ONVIF service URL.
 
 #### `POST /api/cameras`
 Registers a new camera. For ONVIF cameras, it tests the connection before saving. For RTSP cameras, the stream is validated when viewing starts.
